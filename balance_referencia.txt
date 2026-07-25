@@ -1,0 +1,279 @@
+VÓRTICE — REFERENCIA DE BALANCE (niveles, XP y habilidades)
+==============================================================
+Generado a partir del estado actual de script.js, para saber qué tocar
+y dónde. Todos los números de línea son aproximados (van a moverse un
+poco si agregás/quitás código arriba).
+
+Las clases y habilidades nuevas (Escarcha, Magma, Arcoíris, Tornados
+Gemelos, y todas las legendarias sueltas que agregaste) todavía NO
+están en script.js — esto es sólo el diseño en papel. Nada de esto se
+tocó en el código todavía; cuando quieras que las implemente, avisame
+cuáles te gustan tal cual y cuáles querés ajustar antes.
+
+
+1) NIVELES Y EXPERIENCIA
+==============================================================
+Fórmula (script.js, función addXp, línea ~548):
+  - xpNext arranca en 55 (script.js línea ~525, objeto G.xpNext)
+  - Cada vez que subís de nivel: xpNext = round(xpNext * 1.90 + 80)
+
+Para bajar la dificultad: bajá el 1.90 (multiplicador) y/o el 80 (fijo).
+Para subirla: subí cualquiera de los dos. El multiplicador pega mucho
+más fuerte en niveles altos (es exponencial); el fijo (+80) pega más
+en los primeros niveles.
+
+Tabla con los valores actuales:
+
+ Nivel   XP para pasar al siguiente   XP acumulada total
+  1 -> 2         55                         55
+  2 -> 3        185                        240
+  3 -> 4        432                        672
+  4 -> 5        901                      1,573
+  5 -> 6      1,792                      3,365
+  6 -> 7      3,485                      6,850
+  7 -> 8      6,702                     13,552
+  8 -> 9     12,814                     26,366
+  9 -> 10    24,427                     50,793
+ 10 -> 11    46,491                     97,284
+ 11 -> 12    88,413                    185,697
+ 12 -> 13   168,065                    353,762
+ 13 -> 14   319,404                    673,166
+ 14 -> 15   606,948                  1,280,114
+ 15 -> 16 1,153,281                  2,433,395
+
+OJO: con 1.90 el crecimiento es MUY agresivo — cada nivel casi duplica
+al anterior. A partir del nivel 8-9 hacen falta decenas de miles de XP,
+cuando matar un animal da 6-14 XP y una estructura grande da 40-55. Si
+se siente injugable a partir de cierto punto, lo primero que probaría
+es bajar el 1.90 a algo como 1.3-1.5 (dejando el +80 o bajándolo un
+poco), que ya achica mucho la curva sin volverla trivial.
+
+
+2) ESTADÍSTICAS POR NIVEL (antes de sumar habilidades, rango 0)
+==============================================================
+Fórmulas (script.js, función recompute(), línea ~535-546):
+  - Radio de succión   = (1 + 0.18*rango[ancho])   * (1 + 0.06*(nivel-1))
+  - Potencia embudo    = 0.75 + 0.055*(nivel-1)     + 0.12*rango[coloso]
+  - Velocidad base     = (26 + 2.2*(nivel-1))       * (1 + 0.14*rango[veloz]) * (1 + frenesí*0.5)
+  - Velocidad lateral  = Velocidad base * 3.2   (tope real de A/D)
+  - Velocidad profund. = 0.15 + Velocidad base * 0.0044   (tope real de W/S)
+  - Sub-vórtices       = 1 si potencia<0.9, 2 si <1.2, 3 si no  + rango[subvort]
+
+Tabla de ejemplo (sin habilidades compradas):
+
+ Nivel  Radio  Potencia  Vel.base  Vel.lateral  Sub-vórtices
+   1    1.00     0.75      26.0        83            1
+   2    1.06     0.81      28.2        90            1
+   3    1.12     0.86      30.4        97            1
+   5    1.24     0.97      34.8       111            2
+   8    1.42     1.14      41.4       132            2
+  10    1.54     1.25      45.8       147            3
+  12    1.66     1.35      50.2       161            3
+  15    1.84     1.52      56.8       182            3
+
+Dónde tocar velocidad/aceleración del movimiento en sí (no el tope, la
+"sensación"): script.js línea ~2421 (const accel, drag) y línea ~2422-2423
+(spx = tope lateral, spz = tope de profundidad).
+
+
+3) FUENTES DE EXPERIENCIA (qué te da XP al destruir/absorber)
+==============================================================
+Cultivos (script.js, CROP_DEF, línea ~720-736):
+  trigo 1 | cebada 1 | maiz 2 | girasol 2 | lavanda 1 | calabaza 3
+  cesped 1 | seto 2 | banco 3 | buzon 3 | valla_baja 3 | abrevadero 3
+  fardo 3 | espantapajaros 5 | vacio 0
+
+Props rurales — PROP_KINDS, línea ~757-770:
+  poste 6 | valla 4 | bala 5 | arbol 9 | casa 40 | granero 45 | silo 38
+  molino 55 | invernadero 30 | torre 34 | tractor 22 | establo 36
+
+Props de granja — FARM_PROPS, línea ~771-785:
+  granero 45 | establo 36 | corral 30 | silo 38 | gallinero 18 | pajar 20
+  tractor 22 | remolque 16 | valla 4 | invernadero 30 | torre 34 | casa 40
+  molino 55
+
+Animales — ANIMALS, línea ~811-816 (x1.8 si tenés Vampírico, x3 con Carnicería):
+  gallina 6 | oveja 10 | cerdo 10 | vaca 12 | caballo 14
+
+Vehículos — CAR_KINDS, línea ~1626-1632:
+  coche 26 | tractorv 30 | camioneta 34 | cisterna 46 | camion 52
+
+Personas: 18 (x1.8 con Vampírico) — línea ~1750
+Cazador (chaser) destruido: 120 fijo — línea ~1823
+Todo lo anterior se multiplica además por S.xpMult = 1 + 0.25*rango[erudito]
+(la habilidad "Registro").
+
+
+4) CLASES
+==============================================================
+Existentes en el código (script.js, CLASSES, línea ~379-385):
+  acido   — Ácido       (modo musical +1)
+  shark   — Shark       (modo musical -2)
+  sangre  — Sangre      (modo musical -1)
+  rayo    — Tormenta    (modo musical +2)
+
+NUEVAS (a diseñar/implementar — sólo existen en este documento por ahora):
+  escarcha — Escarcha         (hielo: ralentizar, congelar, romper en pedazos)
+  magma    — Magma            (lava: quemar, fundir, explotar)
+  arcoiris — Arcoíris         (caos festivo: azar, efectos random, tono
+                                 divertido — hace juego con las legendarias
+                                 genéricas tipo "lluvia de hamburguesas")
+  gemelos  — Tornados Gemelos (duplicación: un segundo embudo más chico que
+                                 acompaña y potencia al principal)
+
+MECÁNICA DE ELECCIÓN (pedido nuevo, todavía no implementado):
+  Con 8 clases jugables en total, al llegar a nivel 2 el juego debería
+  ofrecer sólo 4 de las 8 (elegidas al azar) en vez de las 4 fijas que
+  ofrece hoy. Sigue siendo elección única y permanente por partida.
+
+  Dónde tocar esto en el código: función available(), línea ~590 en
+  script.js — hoy hace "Object.keys(CLASSES).filter(k => k !== 'normal')"
+  (ofrece TODAS las no-normal). Para el sorteo de 4 entre 8 habría que
+  barajar ese array y cortarlo a 4 antes de armar las tarjetas.
+
+  Cada clase nueva también necesita, cuando se implemente: un color de
+  acento propio (P.* en la paleta) y un "modo" musical (semitono) propio,
+  igual que las 4 actuales — eso se define junto al resto de CLASSES.
+
+
+5) HABILIDADES (árbol de skills)
+==============================================================
+Formato: id | nombre (rareza) | rango máx | requisito | efecto
+Rareza: comun / rara / legendaria. "solo 1 vez" = además de rango máx 1,
+una vez conseguida no puede volver a aparecer en la partida (esto ya lo
+hace solo el sistema actual con max:1 + rank(id)>=max, no hace falta
+nada especial de código para eso).
+
+--- PROBABILIDAD DE APARICIÓN POR RAREZA (propuesta, a ajustar) ---
+Hoy el juego elige 3-4 opciones al azar de forma pareja (mismo chance
+para cualquier skill disponible). Para que la rareza signifique algo,
+la idea es pesar el sorteo:
+
+  Común       65% de chance de ocupar cada casillero ofrecido
+  Rara        28%
+  Legendaria   7%
+
+Extra sugerido (opcional): que las legendarias no puedan aparecer antes
+de nivel 5, para que no sea lo primero que ves al elegir clase.
+
+Dónde implementarlo: función openLevelUp() / available(), línea ~553-600
+aprox. Hoy arma "bag" y hace pick uniforme con
+"bag.splice((Math.random()*bag.length)|0,1)". Para pesar por rareza hay
+que separar el bag en 3 listas (comun/rara/legendaria), tirar un dado
+0-100 por cada casillero a rellenar, y elegir de la lista que corresponda
+según los porcentajes de arriba (si esa lista está vacía, caer a la
+inmediata inferior en rareza).
+
+
+--- GENÉRICAS (disponibles en cualquier clase, compiten con las de tu clase) ---
+ancho     | Envergadura (comun)   | 5 | -                  | +18% radio de succión (por rango)
+veloz     | Ímpetu (comun)        | 5 | -                  | +14% velocidad de avance (por rango)
+succion   | Corriente (comun)     | 5 | -                  | cultivos se doblan/ceden desde más lejos
+erudito   | Registro (rara)       | 3 | -                  | +25% experiencia de todo (por rango)
+subvort   | Multivórtice (rara)   | 3 | -                  | +1 subvórtice de succión (por rango)
+coloso    | Coloso (rara)         | 3 | -                  | +12% altura y potencia del embudo (por rango)
+divino    | Rayos Divinos (legendaria)      | 1 | -                  | Thor invoca 3 rayos pasivos que caen del cielo cada cierto tiempo
+burger    | Lluvia de Hamburguesas (legendaria) | 1 | -              | llueven hamburguesas cada tanto e invocan más gente (dan más xp)
+lunaexplo | Luna Explosiva (legendaria, solo 1 vez) | 1 | -           | la luna se pone de tu lado y dispara rayos láser cada cierto tiempo
+
+--- ÁCIDO ---
+a_lluvia   | Lluvia corrosiva (comun)   | 3 | -                  | gotas de ácido caen y disuelven cultivos
+a_charco   | Charcos (comun)            | 2 | a_lluvia rango 1   | el ácido queda en el suelo y sigue comiendo
+a_espora   | Esporas (rara)             | 3 | -                  | esporas que estallan al tocar una estructura
+a_niebla   | Niebla tóxica (rara)       | 2 | a_espora rango 1   | halo verde: +30% radio contra cultivos
+a_corros   | Corrosión (comun)          | 2 | -                  | +60% experiencia por estructura disuelta
+a_geiser   | Géiser (rara)              | 1 | a_charco rango 1   | chorros de ácido desde el suelo en la base
+a_monstruo | Monstruos Ácidos (legendaria)    | 3 | -                  | invoca monstruos de ácido que atacan y devoran gente (más rango = más monstruos)
+a_nieblaexp| Niebla Explosiva (legendaria)    | 1 | a_niebla rango 1   | evolución de la niebla tóxica: el gas se vuelve explosivo y destruye más
+a_multiplic| Ácido Multiplicativo (legendaria)| 1 | -                  | todo lo que el ácido toca se convierte en más ácido, que salpica y sigue destruyendo alrededor
+
+--- SHARK ---
+s_cardumen | Cardumen (comun)       | 3 | -                    | +2 tiburones orbitando el embudo (por rango)
+s_mordisco | Mordisco (comun)       | 2 | s_cardumen rango 1   | los tiburones destrozan lo que tocan
+s_salto    | Salto (comun)          | 2 | -                    | saltan fuera del embudo en arco y vuelven
+s_frenesi  | Frenesí (rara)         | 2 | -                    | cada presa acelera el tornado unos segundos
+s_mega     | Megalodón (legendaria) | 1 | s_mordisco rango 1   | tiburón enorme que traga estructuras enteras
+s_dientes  | Dentellada (rara)      | 2 | -                    | dientes sueltos siegan el trigo alrededor
+s_boomer   | Boomerang (rara)             | 2 | s_salto rango 1    | los tiburones salen disparados y vuelven hacia el tornado, rompiendo también a la vuelta
+s_element  | Tiburones Elementales (legendaria) | 1 | -            | todos los tiburones se transforman en distintos elementos; al combinarse entre sí generan efectos extra
+s_ancest   | Tiburones Ancestrales (legendaria, solo 1 vez) | 1 | - | llueven tiburones cada cierto tiempo y explotan al tocar el suelo
+
+--- SANGRE ---
+b_hemo     | Hemorragia (comun)     | 3 | -                    | lluvia carmesí que marchita el cultivo
+b_vampiro  | Vampírico (comun)      | 2 | -                    | +80% experiencia por animal absorbido
+b_coagulo  | Coágulos (comun)       | 3 | -                    | lanza coágulos que revientan al aterrizar
+b_marea    | Marea roja (rara)      | 2 | b_hemo rango 1       | tiñe el suelo; sobre tierra teñida ganás radio
+b_furia    | Furia (rara)           | 2 | -                    | cuanto más destruís, más rápido vas
+b_carnic   | Carnicería (rara)      | 1 | b_vampiro rango 1    | animales estallan y arrastran a los vecinos
+b_murcielago | Tormenta de Murciélagos (legendaria)          | 1 | -               | un enjambre aparte de murciélagos junta más sangre y destruye alrededor
+b_absorcion  | Absorción de Sangre (legendaria, solo 1 vez)  | 1 | b_furia rango 1 | todo ser con sangre es absorbido y refuerza la Furia
+b_infeccion  | Infección Sanguínea (legendaria, solo 1 vez)  | 1 | -               | cada salpicadura genera 3 salpicaduras más alrededor, que también absorben
+
+--- RAYO (Tormenta) ---
+r_descarga | Descarga (comun)          | 3 | -                    | invoca rayos que caen junto al embudo
+r_cadena   | Cadena (comun)            | 2 | r_descarga rango 1   | cada rayo salta a 2 objetivos más
+r_ioniza   | Ionización (comun)        | 2 | -                    | el suelo golpeado da experiencia
+r_seca     | Tormenta seca (rara)      | 3 | -                    | los rayos caen mucho más seguido
+r_impacto  | Impacto directo (rara)    | 2 | r_descarga rango 2   | los rayos revientan edificios de un golpe
+r_fulgor   | Fulgor (rara)             | 1 | r_cadena rango 1     | cada rayo lanza una onda que arrasa el campo
+r_destello | Destellante (legendaria)                  | 1 | -                | cada tanto un haz de luz genera una onda expansiva alrededor del tornado que destruye a su paso
+r_rebote   | Rebote (legendaria, solo 1 vez)            | 1 | -                | los rayos que impactan seres vivos rebotan entre ellos
+r_explo    | Explosiva (legendaria, solo 1 vez)         | 1 | -                | los rayos que destruyen un objeto generan una explosión que arrasa alrededor
+
+
+--- ESCARCHA (nueva — diseño propio, ajustala como quieras) ---
+Tema: ralentizar, congelar, romper en esquirlas.
+h_ventisca  | Ventisca (comun)              | 3 | -                  | viento helado ralentiza cultivos y criaturas cerca del embudo
+h_cristal   | Cristalización (comun)        | 3 | -                  | congela lo que toca; lo congelado se rompe en más pedazos (+xp)
+h_carambano | Carámbanos (comun)            | 2 | h_cristal rango 1  | lanza carámbanos afilados que empalan objetivos a distancia
+h_permafrost| Permafrost (rara)             | 2 | -                  | el suelo que pisás queda congelado y ralentiza todo lo que lo cruza
+h_granizo   | Granizada (rara)              | 3 | -                  | granizo cae del embudo dañando estructuras y asustando animales
+h_absoluto  | Cero Absoluto (rara)          | 2 | h_permafrost rango 1 | lo congelado tiene chance de estallar en esquirlas (shatter)
+h_glaciar   | Glaciar Ancestral (legendaria)             | 1 | -                | un glaciar gigante arrastra detrás del tornado, congelando todo el camino
+h_blizzard  | Ventisca Eterna (legendaria, solo 1 vez)   | 1 | -                | tormenta de nieve permanente que cubre media pantalla y ralentiza todo
+h_dragon    | Dragón de Hielo (legendaria)               | 1 | -                | un dragón de hielo sobrevuela y congela zonas del mapa cada cierto tiempo
+
+--- MAGMA (nueva — diseño propio, ajustala como quieras) ---
+Tema: quemar, fundir, hacer erupción.
+m_lava      | Rastro de Lava (comun)        | 3 | -                  | deja un camino de lava ardiente que quema cultivos al contacto
+m_ascuas    | Lluvia de Ascuas (comun)      | 3 | -                  | caen ascuas del embudo prendiendo fuego a estructuras cercanas
+m_piroclasto| Piroclasto (comun)            | 2 | m_ascuas rango 1   | las estructuras en llamas explotan en escombros ardientes
+m_geiser    | Géiser de Magma (rara)        | 2 | -                  | chorros de magma emergen del suelo dañando en área
+m_corteza   | Corteza Fundida (rara)        | 3 | -                  | el calor derrite lentamente lo que está cerca, sin necesidad de tocarlo
+m_erupcion  | Erupción (rara)               | 2 | m_geiser rango 1   | cada tanto el embudo entra en erupción y lanza rocas ardientes en arco
+m_volcan    | Volcán Andante (legendaria)                | 1 | -                | el tornado se convierte un rato en un volcán que arrasa alrededor
+m_meteoro   | Lluvia de Meteoros (legendaria, solo 1 vez)| 1 | -                | meteoritos caen del cielo marcando zonas de impacto explosivas
+m_nucleo    | Núcleo Fundido (legendaria)                | 1 | -                | el centro del tornado se vuelve magma puro: lo que entra se derrite al instante
+
+--- ARCOÍRIS (nueva — diseño propio, ajustala como quieras) ---
+Tema: caos festivo, azar, tono divertido (hace juego con las legendarias
+genéricas tipo "lluvia de hamburguesas" / "luna explosiva").
+ar_prisma  | Prisma (comun)                 | 3 | -                  | el embudo dispara destellos de colores que marean y ralentizan
+ar_confeti | Confeti Explosivo (comun)      | 3 | -                  | las estructuras destruidas estallan en confeti (xp extra al azar)
+ar_doble   | Doble Arcoíris (comun)         | 2 | ar_prisma rango 1  | un segundo arco de luz duplica el radio de los efectos de color
+ar_suerte  | Suerte del Duende (rara)       | 2 | -                  | cada tanto un objeto destruido da el triple de experiencia (al azar)
+ar_caos    | Caos Cromático (rara)          | 3 | -                  | cada golpe aplica un efecto elemental al azar (frío/fuego/ácido/rayo) por un instante
+ar_fiesta  | Fiesta Permanente (rara)       | 2 | ar_suerte rango 1  | aparecen más animales/gente atraídos por la fiesta (más objetivos)
+ar_unicornio | Estampida de Unicornios (legendaria)            | 1 | -           | unicornios salvajes cargan junto al tornado arrasando todo a su paso
+ar_potedeoro | Pote de Oro (legendaria, solo 1 vez)             | 1 | -          | aparece un pote de oro escondido en el mapa; conseguirlo da una explosión masiva de XP
+ar_caostotal | Caos Total (legendaria)                          | 1 | -          | todos los efectos elementales de Caos Cromático se activan a la vez en cada golpe
+
+--- TORNADOS GEMELOS (nueva — diseño propio, ajustala como quieras) ---
+Tema: un segundo embudo más chico que acompaña, copia y potencia al
+tornado principal.
+t_division  | División (comun)              | 3 | -                  | un segundo embudo más chico orbita cerca del principal y también succiona
+t_sincronia | Sincronía (comun)             | 3 | -                  | los dos tornados se mueven más coordinados y cubren más terreno
+t_espejo    | Espejo (comun)                | 2 | t_division rango 1 | el gemelo copia los ataques de la clase principal (a menor potencia)
+t_resonancia| Resonancia (rara)             | 2 | -                  | cuando los dos tornados se acercan generan una onda que empuja/daña alrededor
+t_vinculo   | Vínculo (rara)                | 3 | -                  | parte del daño/xp del gemelo refuerza la estabilidad del principal
+t_fusion    | Fusión Momentánea (rara)      | 2 | t_resonancia rango 1 | cada tanto ambos tornados se fusionan un instante en uno gigante
+t_trillizos | Trillizos (legendaria)                      | 1 | -                | aparece un tercer tornado gemelo, más chico pero igual de letal
+t_fusiontot | Fusión Total (legendaria, solo 1 vez)       | 1 | -                | los gemelos se fusionan para siempre en un mega-tornado permanente
+t_eco       | Eco Infinito (legendaria)                   | 1 | -                | cada vez que el principal destruye algo, el gemelo repite el ataque con un pequeño retraso
+
+
+Al subir de nivel se ofrecen 3 opciones al azar de la rama de tu clase
++ las genéricas mezcladas (4 opciones si todavía sos "normal", porque
+ahí lo que se ofrece es elegir clase). Ver openLevelUp(), línea ~590.
+Con 8 clases + probabilidad por rareza, lo lógico sería subir a offering
+de 3-4 igual pero ya pesado por rareza (ver sección de arriba).

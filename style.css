@@ -1,0 +1,140 @@
+﻿  /* ═══════════════════════════════════════════════════════════════════
+     SECCIÓN: VARIABLES Y BASE
+     Colores compartidos y estilos generales de página (fondo, fuente).
+     ═══════════════════════════════════════════════════════════════════ */
+  :root {
+    --ink: #120c1c;
+    --paper: #f5ead0;
+    --mute: #a58ad6;
+    --alert: #ff5c3c;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  }
+
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: #120c1c;
+    color: var(--paper);
+    font-family: var(--mono);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     SECCIÓN: CANVAS
+     El lienzo donde se dibuja el juego a pantalla completa.
+     ═══════════════════════════════════════════════════════════════════ */
+  canvas#c {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     SECCIÓN: BARRA DE BOTONES
+     Botones flotantes de sonido, música, pausa y zoom (arriba a la derecha).
+     ═══════════════════════════════════════════════════════════════════ */
+  /* compact cluster, top right — the bottom belongs to the XP bar now */
+  .tools {
+    position: fixed;
+    top: 8px; right: 8px;
+    display: flex;
+    gap: 4px;
+  }
+  .tools button {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .1em;
+    color: var(--paper);
+    background: #241a3d;
+    border: 2px solid #4a3162;
+    padding: 4px 7px;
+    cursor: pointer;
+  }
+  .tools button:hover { border-color: var(--alert); color: var(--alert); }
+  .tools button[aria-pressed="true"] { border-color: #86c95f; color: #86c95f; }
+  .tools button:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     SECCIÓN: OVERLAY DE SUBIDA DE NIVEL
+     Ventana modal con las tarjetas de mejora al subir de nivel.
+     ═══════════════════════════════════════════════════════════════════ */
+  #levelup {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(18,12,28,.82);
+    z-index: 10;
+  }
+  #levelup[hidden] { display: none; }
+
+  .lu-box {
+    border: 3px solid #7a63b0;
+    background: #1b1130;
+    padding: 18px 18px 14px;
+    max-width: min(920px, 94vw);
+    box-shadow: 0 0 0 3px #120c1c, 0 0 0 6px #35254f;
+  }
+  .lu-title {
+    margin: 0 0 3px;
+    font-size: 15px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #f2c53d;
+  }
+  .lu-sub {
+    margin: 0 0 14px;
+    font-size: 10px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--mute);
+  }
+  .lu-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .lu-card {
+    text-align: left;
+    font-family: var(--mono);
+    background: #241a3d;
+    border: 2px solid #4a3162;
+    border-left-width: 6px;
+    padding: 10px 11px;
+    cursor: pointer;
+    color: var(--paper);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .lu-card:hover, .lu-card:focus-visible {
+    background: #35254f;
+    outline: none;
+    transform: translateY(-2px);
+  }
+  .lu-key {
+    font-size: 9px;
+    letter-spacing: .2em;
+    color: var(--mute);
+  }
+  .lu-name {
+    font-size: 12.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .lu-desc { font-size: 10.5px; line-height: 1.45; color: #cbbfe4; }
+  .lu-rank { font-size: 9.5px; letter-spacing: .16em; color: #86c95f; }
+  .lu-hint {
+    margin: 13px 0 0;
+    font-size: 9.5px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--mute);
+  }
